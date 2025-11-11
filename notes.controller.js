@@ -1,10 +1,13 @@
-const chalk = require('chalk')
-const fs = require('fs/promises')
-const path = require('path')
+import chalk from 'chalk'
+import fs from 'fs/promises'
+import path from 'path'
+import {fileURLToPath} from "url";
 
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
 const notes_path = path.join(__dirname, 'db.json')
 
-async function addNote(title) {
+export async function addNote(title) {
     const notes = await getNotes()
 
     const note = {
@@ -18,12 +21,25 @@ async function addNote(title) {
     console.log(chalk.greenBright.inverse('Note was added.'))
 }
 
-async function getNotes() {
+export async function getNotes() {
     const notes = await fs.readFile(notes_path, {encoding: 'utf-8'})
     return Array.isArray(JSON.parse(notes)) ?  JSON.parse(notes) : []
 }
 
-async function printNotes() {
+export async function editNotes(editId, newTitle) {
+    const notes = await getNotes()
+    const index = notes.findIndex(note => note.id === editId)
+
+    if (index > -1) {
+        notes[index].title = newTitle
+        await fs.writeFile(notes_path, JSON.stringify(notes))
+        console.log(chalk.yellowBright.inverse('Note was updated.'))
+    } else {
+        console.log(chalk.redBright("Note not found"))
+    }
+}
+
+export async function printNotes() {
     const notes = await getNotes()
     console.log(chalk.blueBright.inverse('Notes list:'))
     notes.forEach(note => {
@@ -31,7 +47,7 @@ async function printNotes() {
     })
 }
 
-async function removeNotes(remove_id) {
+export async function removeNotes(remove_id) {
     const notes = await getNotes()
     const updated_notes = notes.filter(note => note.id !== remove_id)
 
@@ -45,6 +61,4 @@ async function removeNotes(remove_id) {
     await fs.writeFile(notes_path, JSON.stringify(updated_notes))
 }
 
-module.exports = {
-    addNote, printNotes, removeNotes
-}
+
